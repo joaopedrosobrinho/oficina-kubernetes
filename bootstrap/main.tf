@@ -8,7 +8,13 @@ terraform {
 }
 provider "aws" { region = var.region }
 variable "region" { default = "us-east-1" }
-variable "github_owner" { type = string }
+variable "github_owner" {
+  type = string
+  validation {
+    condition     = var.github_owner == "joaopedrosobrinho"
+    error_message = "Antes de trocar de proprietário, confira os IDs imutáveis do GitHub neste módulo."
+  }
+}
 variable "state_bucket" { type = string }
 variable "existing_oidc_provider_arn" {
   type        = string
@@ -16,6 +22,14 @@ variable "existing_oidc_provider_arn" {
   description = "Informe se o provedor GitHub OIDC já existe na conta."
 }
 locals {
+  # IDs conferidos em actions/oidc/customization/sub nos quatro projetos.
+  github_owner_id = "272282566"
+  repository_ids = {
+    app        = "1339597685"
+    lambda     = "1492700766"
+    kubernetes = "1492697746"
+    database   = "1492699733"
+  }
   repositories = {
     app        = "tech-challenge-oficina"
     lambda     = "oficina-lambda"
@@ -73,7 +87,7 @@ resource "aws_iam_role" "deploy" {
     Principal = { Federated = var.existing_oidc_provider_arn == "" ? aws_iam_openid_connect_provider.github[0].arn : var.existing_oidc_provider_arn },
     Condition = { StringEquals = {
       "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com",
-      "token.actions.githubusercontent.com:sub" = "repo:${var.github_owner}/${local.repositories[each.value.component]}:environment:${each.value.environment}"
+      "token.actions.githubusercontent.com:sub" = "repo:${var.github_owner}@${local.github_owner_id}/${local.repositories[each.value.component]}@${local.repository_ids[each.value.component]}:environment:${each.value.environment}"
     } }
   }] })
 }
