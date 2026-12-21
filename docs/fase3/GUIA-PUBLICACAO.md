@@ -56,10 +56,12 @@ No repositório `oficina-kubernetes/bootstrap`, com identidade AWS administrativ
 
 ```bash
 terraform init
-terraform plan -var='github_owner=DONO' -var='state_bucket=NOME-GLOBAL-UNICO' -out=bootstrap.tfplan
+terraform plan -var='github_owner=joaopedrosobrinho' -var='state_bucket=NOME-GLOBAL-UNICO' -out=bootstrap.tfplan
 terraform apply bootstrap.tfplan
 terraform output -json > ../bootstrap-outputs.json
 ```
+
+Antes de alterar a confiança, consulto `gh api repos/joaopedrosobrinho/oficina-kubernetes/actions/oidc/customization/sub --jq .sub_claim_prefix` para cada projeto. O valor de `sub` no IAM combina esse prefixo, que inclui os IDs imutáveis, com `:environment:homologacao` ou `:environment:producao`. Se o repositório for recriado, confira os IDs em `bootstrap/main.tf` e gere um novo plano. Não use planos antigos nem curingas.
 
 O bootstrap cria S3 privado/versionado/criptografado e oito papéis OIDC (quatro repositórios x dois ambientes). Se o provedor GitHub OIDC já existir, informe `existing_oidc_provider_arn`. Guarde o estado local do bootstrap em local seguro; nunca faça commit de `.tfstate`/plan. As políticas permitem provisionar os serviços do desafio; antes de usá-las numa conta compartilhada, restrinja recursos e permissões de IAM com a política da organização.
 
